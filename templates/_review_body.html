@@ -1,0 +1,88 @@
+      <section id="overview" class="overview-card">
+        <span class="eyebrow">内容概览</span>
+        <p>{{ result.overview }}</p>
+        {% if result.media_note %}<p class="media-note">{{ result.media_note }}</p>{% endif %}
+      </section>
+
+      {% for section in result.sections %}
+        <section class="chapter" id="ch{{ loop.index }}">
+          <div class="chapter-head">
+            <span class="chapter-no">{{ '%02d' % loop.index }}</span>
+            <h2>{{ section.title }}</h2>
+          </div>
+          {% for slide in section.slides %}
+            <div class="slide-block">
+              {% if slide.title and slide.title|replace(' ', '') != section.title|replace(' ', '') %}<h3>{{ slide.title }}</h3>{% endif %}
+              <ul>
+                {% for point in slide.points %}
+                  <li>{{ point }}</li>
+                {% endfor %}
+              </ul>
+              {% if opts.media == 'rich' and slide.images %}
+                <div class="slide-media">
+                  {% for img in slide.images %}
+                    <figure>
+                      {% if community_post %}
+                        <img loading="lazy" src="{{ url_for('community_media', post_id=post.id, filename=img.file) }}" alt="">
+                      {% else %}
+                        <img loading="lazy" src="{{ url_for('media_file', key=result.meta.media_key, filename=img.file) }}" alt="">
+                      {% endif %}
+                    </figure>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+          {% if section.insights %}
+            <div class="deep-notes">
+              <b>考点延伸</b>
+              <ul>
+                {% for note in section.insights %}<li>{{ note }}</li>{% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+        </section>
+      {% endfor %}
+
+      {% if result.terms %}
+        <section class="chapter" id="terms">
+          <div class="chapter-head">
+            <span class="chapter-no">术</span>
+            <h2>关键术语</h2>
+          </div>
+          <div class="term-table">
+            {% for term, definition in result.terms %}
+              <div class="term-row">
+                <div class="term-name">{{ term }}</div>
+                <div class="term-def">{{ definition }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if result.formulas %}
+        <section class="chapter" id="formulas">
+          <div class="chapter-head">
+            <span class="chapter-no">式</span>
+            <h2>公式速查</h2>
+          </div>
+          <div class="formula-grid">
+            {% for expr, _ in result.formulas %}
+              <div class="formula-item">{{ expr }}</div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if result.tips %}
+        <section class="chapter" id="tips">
+          <div class="chapter-head">
+            <span class="chapter-no">!</span>
+            <h2>考前提醒</h2>
+          </div>
+          <ul class="tip-list">
+            {% for tip in result.tips %}<li>{{ tip }}</li>{% endfor %}
+          </ul>
+        </section>
+      {% endif %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}登录 · 温故 ReviewGen{% endblock %}
+{% block mainclass %}page auth-page{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-copy">
+    <span class="eyebrow">欢迎回来</span>
+    <h1>继续整理你的<br><em>期末复习资料。</em></h1>
+    <p>登录后可以查看之前上传的课件、导出的知识点，以及每份资料的章节与公式。</p>
+    <ul class="check-list">
+      <li>每人独立的资料库</li>
+      <li>自动分章、术语、公式</li>
+      <li>Word / Markdown / 打印</li>
+    </ul>
+  </div>
+  <div class="auth-card">
+    <h2>登录</h2>
+    <p class="auth-sub">还没有账号？<a href="{{ url_for('register') }}">免费注册</a></p>
+    <form method="post" class="stack-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label>用户名<input name="username" autocomplete="username" required maxlength="24" placeholder="请输入用户名"></label>
+      <label>密码<input name="password" type="password" autocomplete="current-password" required placeholder="请输入密码"></label>
+      <button class="btn btn-accent btn-block" type="submit">登录</button>
+    </form>
+    <p class="fine">登录即表示你同意仅将上传课件用于自己的复习整理。</p>
+  </div>
+</section>
+{% endblock %}

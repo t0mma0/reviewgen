@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block bodyclass %}community-page{% endblock %}
+{% block title %}公共社区 · 温故 ReviewGen{% endblock %}
+{% block content %}
+<section class="community-hero">
+  <div>
+    <span class="eyebrow">公共社区</span>
+    <h1>看看别人，<br><em>怎么把课件收成复习资料。</em></h1>
+    <p>这里的每一份资料都由同学上传课件后自动整理，并公开分享。可以阅读、下载原课件（作者允许时），也可以留下评论。</p>
+  </div>
+  <div class="community-stats">
+    <div><strong>{{ total }}</strong><span>份公开资料</span></div>
+    <div><strong>{{ hot_tags|length }}</strong><span>个热门标签</span></div>
+  </div>
+</section>
+
+<section class="community-toolbar">
+  <form class="community-search" action="{{ url_for('community') }}" method="get">
+    <input name="q" value="{{ q }}" placeholder="搜索标题、标签或关键词…" maxlength="60">
+    {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
+    <button class="btn btn-dark btn-sm" type="submit">搜索</button>
+    {% if q or tag %}<a class="text-link" href="{{ url_for('community') }}">清除筛选</a>{% endif %}
+  </form>
+  {% if hot_tags %}
+    <div class="tag-filter">
+      <span>热门标签</span>
+      {% for name, count in hot_tags %}
+        <a class="tag {% if tag == name %}active{% endif %}" href="{{ url_for('community', tag=name) }}">{{ name }}<small>{{ count }}</small></a>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+{% if posts %}
+  <div class="post-grid">
+    {% for post in posts %}
+      <article class="post-card">
+        <a class="post-cover cover-{{ loop.index0 % 4 }}" href="{{ url_for('community_post', post_id=post.id) }}">
+          <span>{{ post.title[:1] }}</span>
+          <small>{{ post.result.meta.sections if post.result.meta else 0 }} 章 · {{ post.result.meta.points if post.result.meta else 0 }} 条</small>
+        </a>
+        <div class="post-body">
+          <div class="post-kicker">
+            <span>{{ post.created_at|dt }}</span>
+            {% if post.allow_download %}<span class="mini-badge">可下载原课件</span>{% endif %}
+          </div>
+          <a href="{{ url_for('community_post', post_id=post.id) }}"><h2>{{ post.title }}</h2></a>
+          <p class="post-excerpt">{{ post.excerpt }}</p>
+          <div class="post-tags">
+            {% for t in post.tags_list %}<a href="{{ url_for('community', tag=t) }}">#{{ t }}</a>{% endfor %}
+          </div>
+          <div class="post-foot">
+            <span class="author"><b>{{ post.username[:1] }}</b>{{ post.username }}</span>
+            <span class="post-numbers">{{ post.views }} 阅读 · {{ post.comment_count }} 评论</span>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  {% if total_pages > 1 %}
+    <nav class="pagination">
+      {% if page > 1 %}<a href="{{ url_for('community', q=q, tag=tag, page=page-1) }}">← 上一页</a>{% endif %}
+      <span>第 {{ page }} / {{ total_pages }} 页</span>
+      {% if page < total_pages %}<a href="{{ url_for('community', q=q, tag=tag, page=page+1) }}">下一页 →</a>{% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="empty-state community-empty">
+    <span class="empty-icon">◎</span>
+    <h3>{% if q or tag %}没有找到匹配的资料{% else %}社区还没有公开资料{% endif %}</h3>
+    <p>{% if q or tag %}换个关键词，或清除筛选看看全部资料。{% else %}上传一份课件，生成后勾选“发布到公共社区”，就能成为第一个分享的人。{% endif %}</p>
+    <div class="empty-actions">
+      {% if q or tag %}<a class="btn btn-dark" href="{{ url_for('community') }}">查看全部</a>{% endif %}
+      <a class="btn btn-accent" href="{{ url_for('dashboard') if current_user() else url_for('register') }}">去上传课件</a>
+      <a class="btn btn-ghost" href="{{ url_for('demo') }}">查看示例</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

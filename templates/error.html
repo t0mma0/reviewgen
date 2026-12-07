@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · 温故 ReviewGen{% endblock %}
+{% block mainclass %}page error-page{% endblock %}
+{% block content %}
+<section class="error-card">
+  <span class="eyebrow">出错了</span>
+  <h1>{{ code }}</h1>
+  <p>{{ message }}</p>
+  <div class="error-actions">
+    <a class="btn btn-accent" href="{{ url_for('index') }}">回到首页</a>
+    <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">我的资料库</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% set community_post = true %}
+{% set result = post.result %}
+{% set opts = post.result.options if post.result and post.result.options else {'coverage':'brief','depth':'normal','layout':'compact','color':'color','media':'text'} %}
+{% block bodyclass %}result-page community-post-page layout-{{ opts.layout }} theme-{{ opts.color }}{% endblock %}
+{% block title %}{{ post.title }} · 温故社区{% endblock %}
+{% block mainclass %}page result-page{% endblock %}
+{% block content %}
+<section class="community-post-head">
+  <a class="back-link" href="{{ url_for('community') }}">← 返回社区</a>
+  <div class="community-post-top">
+    <div>
+      <div class="post-tags">
+        {% for t in post.tags_list %}<a href="{{ url_for('community', tag=t) }}">#{{ t }}</a>{% endfor %}
+      </div>
+      <h1>{{ post.title }}</h1>
+      {% if post.description %}<p class="post-desc">{{ post.description }}</p>{% endif %}
+      <div class="community-author">
+        <span class="author-avatar">{{ post.username[:1] }}</span>
+        <div>
+          <b>{{ post.username }}</b>
+          <span>{{ post.created_at|dt }} · {{ post.views }} 阅读 · {{ post.comment_count }} 评论</span>
+        </div>
+      </div>
+    </div>
+    <div class="doc-actions">
+      {% if post.allow_download and post.file_name %}
+        <a class="btn btn-dark" href="{{ url_for('community_download', post_id=post.id) }}">下载原课件</a>
+      {% endif %}
+      {% if current_user() and current_user().id == post.user_id %}
+        <form action="{{ url_for('delete_post', post_id=post.id) }}" method="post" onsubmit="return confirm('确定删除这篇社区帖子吗？评论也会一起删除。');">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost" type="submit">删除帖子</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="result-grid">
+  <aside class="toc">
+    <span class="toc-title">目录</span>
+    <nav>
+      <a href="#overview">内容概览</a>
+      {% for section in post.result.sections %}
+        <a href="#ch{{ loop.index }}">{{ '%02d' % loop.index }} {{ section.title }}</a>
+      {% endfor %}
+      {% if post.result.terms %}<a href="#terms">关键术语</a>{% endif %}
+      {% if post.result.formulas %}<a href="#formulas">公式速查</a>{% endif %}
+      {% if post.result.tips %}<a href="#tips">考前提醒</a>{% endif %}
+      <a href="#comments">评论（{{ comments|length }}）</a>
+    </nav>
+    <div class="toc-foot">由「温故 ReviewGen」自动整理<br>内容仅供参考</div>
+  </aside>
+
+  <article class="paper">
+    {% include "_review_body.html" %}
+    <p class="source-note">本文由 {{ post.username }} 上传课件并公开分享，公式、图表与实验步骤请以原课件为准。</p>
+  </article>
+</div>
+
+<section class="comments" id="comments">
+  <div class="comments-head">
+    <h2>评论 <span>{{ comments|length }}</span></h2>
+    <p>说说这份资料对你有帮助吗，或者补充你的复习方法。</p>
+  </div>
+
+  {% if current_user() %}
+    <form class="comment-form" action="{{ url_for('add_comment', post_id=post.id) }}" method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <textarea name="body" maxlength="500" required placeholder="写下你的评论…（最多 500 字）"></textarea>
+      <div class="comment-form-foot">
+        <span>以 {{ current_user().username }} 的身份发表</span>
+        <button class="btn btn-accent btn-sm" type="submit">发表评论</button>
+      </div>
+    </form>
+  {% else %}
+    <div class="login-cta">
+      <span>登录后可以参与评论。</span>
+      <a class="btn btn-dark btn-sm" href="{{ url_for('login', next=request.path) }}">登录</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('register') }}">注册</a>
+    </div>
+  {% endif %}
+
+  {% if comments %}
+    <div class="comment-list">
+      {% for c in comments %}
+        <article class="comment">
+          <span class="comment-avatar">{{ c.username[:1] }}</span>
+          <div class="comment-main">
+            <div class="comment-head">
+              <b>{{ c.username }}</b>
+              <time>{{ c.created_at|dt }}</time>
+              {% if current_user() and (c.user_id == current_user().id or post.user_id == current_user().id) %}
+                <form action="{{ url_for('delete_comment', comment_id=c.id) }}" method="post" onsubmit="return confirm('删除这条评论？');">
+                  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                  <button class="link-danger" type="submit">删除</button>
+                </form>
+              {% endif %}
+            </div>
+            <p>{{ c.body }}</p>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="no-comments">还没有评论，来说第一句吧。</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block bodyclass %}landing{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">PPT → 期末复习知识点</span>
+    <h1>把一学期课件，<br><em>收成一份能背的资料。</em></h1>
+    <p class="lead">上传老师的 PPT 或 PDF，自动分章、提炼要点、整理术语与公式，生成可直接打印的期末复习知识点。每个人都有自己的资料库。</p>
+    <div class="hero-actions">
+      {% if current_user() %}
+        <a class="btn btn-accent btn-lg" href="{{ url_for('dashboard') }}">进入我的资料库</a>
+      {% else %}
+        <a class="btn btn-accent btn-lg" href="{{ url_for('register') }}">免费开始整理</a>
+      {% endif %}
+      <a class="btn btn-ghost btn-lg" href="{{ url_for('demo') }}">先看一份示例 →</a>
+    </div>
+    <div class="hero-meta">
+      <span>支持 .pptx / .pdf</span><i></i><span>自动分章</span><i></i><span>导出 Word</span><i></i><span>无需安装</span>
+    </div>
+  </div>
+
+  <div class="hero-visual" aria-hidden="true">
+    <div class="paper-mock">
+      <div class="paper-top">
+        <span class="paper-tag">第 03 章</span>
+        <span class="paper-dots">•••</span>
+      </div>
+      <h3>示波器与电压测量</h3>
+      <div class="mock-line w-92"></div>
+      <div class="mock-line w-78"></div>
+      <div class="mock-line w-85"></div>
+      <div class="mock-formula">U<sub>rms</sub> = 0.707 U<sub>p</sub> = U<sub>pp</sub> / 2√2</div>
+      <div class="mock-bullets">
+        <span><b>•</b> DC / AC / GND 三种耦合</span>
+        <span><b>•</b> 触发源与通道一致</span>
+        <span><b>•</b> ×10 探头读数 ×10</span>
+      </div>
+      <div class="paper-foot"><span>12 条知识点</span><span>4 个公式</span></div>
+    </div>
+    <div class="float-badge badge-a">已自动分章</div>
+    <div class="float-badge badge-b">术语 · 公式已提取</div>
+  </div>
+</section>
+
+<section class="logos-strip">
+  <span>适合这些场景</span>
+  <div>电工电子测量 · 电路 · 模电 · 数电 · 信号与系统 · 大学物理实验</div>
+</section>
+
+<section class="features">
+  <div class="section-head">
+    <span class="eyebrow">不是简单转文字</span>
+    <h2>按“复习”的方式整理，而不是按“播放”的顺序堆叠</h2>
+  </div>
+  <div class="feature-grid">
+    <article class="feature-card">
+      <span class="feature-num">01</span>
+      <h3>自动分章</h3>
+      <p>识别“第 X 章”“实验 X”“一、”等标题，把几十页课件收成清晰的章节与知识块。</p>
+    </article>
+    <article class="feature-card">
+      <span class="feature-num">02</span>
+      <h3>抓住考点</h3>
+      <p>从段落里提取定义、关键数字、公式和“必须/注意”类提醒，生成术语表与公式速查。</p>
+    </article>
+    <article class="feature-card">
+      <span class="feature-num">03</span>
+      <h3>带走复习</h3>
+      <p>在线翻阅，一键导出 Word 或 Markdown，也可以直接打印成 A4 纸质资料。</p>
+    </article>
+  </div>
+</section>
+
+<section class="workflow">
+  <div class="section-head">
+    <span class="eyebrow">三步完成</span>
+    <h2>从上传到拿到复习资料，只需要几分钟</h2>
+  </div>
+  <div class="step-grid">
+    <div class="step">
+      <span class="step-no">1</span>
+      <h3>上传课件</h3>
+      <p>选择 .pptx 或 .pdf，最大 80 MB。推荐 .pptx，文字结构最完整。</p>
+    </div>
+    <div class="step">
+      <span class="step-no">2</span>
+      <h3>自动整理</h3>
+      <p>解析每一页的标题与正文，按章节聚合，提取术语、公式和考前提醒。</p>
+    </div>
+    <div class="step">
+      <span class="step-no">3</span>
+      <h3>导出背诵</h3>
+      <p>在线查看分章笔记，下载 Word / Markdown，或直接打印。</p>
+    </div>
+  </div>
+  <p class="workflow-note">PDF 会按文字层提取，扫描版或图片型 PDF 的内容可能不完整；PPT 另存为 .pptx 效果最好。</p>
+</section>
+
+{% if latest_posts %}
+<section class="home-community">
+  <div class="section-head row-head">
+    <div>
+      <span class="eyebrow">公共社区</span>
+      <h2>别人正在这样整理</h2>
+    </div>
+    <a class="btn btn-ghost" href="{{ url_for('community') }}">进入社区 →</a>
+  </div>
+  <div class="post-grid home-posts">
+    {% for post in latest_posts %}
+      <article class="post-card">
+        <a class="post-cover cover-{{ loop.index0 % 4 }}" href="{{ url_for('community_post', post_id=post.id) }}">
+          <span>{{ post.title[:1] }}</span>
+          <small>{{ post.result.meta.sections if post.result.meta else 0 }} 章 · {{ post.result.meta.points if post.result.meta else 0 }} 条</small>
+        </a>
+        <div class="post-body">
+          <div class="post-kicker"><span>{{ post.created_at|dt }}</span></div>
+          <a href="{{ url_for('community_post', post_id=post.id) }}"><h2>{{ post.title }}</h2></a>
+          <p class="post-excerpt">{{ post.excerpt }}</p>
+          <div class="post-foot">
+            <span class="author"><b>{{ post.username[:1] }}</b>{{ post.username }}</span>
+            <span class="post-numbers">{{ post.comment_count }} 评论</span>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="cta-band">
+  <div>
+    <span class="eyebrow light">现在开始</span>
+    <h2>下一门考试，不用再从第一页 PPT 翻起。</h2>
+    <p>注册后上传第一份课件，几分钟内得到一份按章节整理的复习底稿。</p>
+  </div>
+  <div class="cta-actions">
+    <a class="btn btn-light btn-lg" href="{{ url_for('register') }}">免费注册</a>
+    <a class="btn btn-outline-light btn-lg" href="{{ url_for('demo') }}">查看示例</a>
+  </div>
+</section>
+{% endblock %}

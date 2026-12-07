@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% set community_post = false %}
+{% set opts = result.options if result and result.options else {'coverage':'brief','depth':'normal','layout':'compact','color':'color','media':'text'} %}
+{% block bodyclass %}result-page layout-{{ opts.layout }} theme-{{ opts.color }}{% endblock %}
+{% block title %}{{ result.title if result else '资料' }} · 温故 ReviewGen{% endblock %}
+{% block mainclass %}page result-page{% endblock %}
+{% block content %}
+{% if demo %}
+  <div class="demo-banner">
+    <span>这是一个示例</span>
+    <p>内容来自一份样例课件。上传自己的 PPT，就能得到属于你的复习知识点。</p>
+    <a class="btn btn-sm btn-dark" href="{{ url_for('register') }}">免费开始</a>
+  </div>
+{% endif %}
+{% if result and result.meta.kind == 'pdf' %}
+  <div class="pdf-note">这份资料来自 PDF 文字提取：扫描版或图片型 PDF 可能缺内容，公式与表格建议对照原课件核对。上传 .pptx 效果更好。</div>
+{% endif %}
+
+{% if doc and doc.status == 'error' %}
+  <section class="error-card">
+    <span class="eyebrow">解析失败</span>
+    <h1>这份课件暂时没能读出来</h1>
+    <p>{{ doc.error or '请确认文件没有损坏，或换一份 .pptx / 可复制文字的 PDF 再试。' }}</p>
+    <div class="error-actions">
+      <a class="btn btn-accent" href="{{ url_for('dashboard') }}">返回资料库</a>
+      <a class="btn btn-ghost" href="{{ url_for('sample_pptx') }}">下载样例课件</a>
+    </div>
+  </section>
+{% elif result %}
+  <section class="doc-head">
+    <div class="doc-title-wrap">
+      <a class="back-link" href="{{ url_for('dashboard') }}">← 返回资料库</a>
+      <h1>{{ result.title }}</h1>
+      <div class="doc-meta">
+        <span>{{ result.meta.source }}</span>
+        <i></i><span>{{ result.meta.pages }} 页</span>
+        <i></i><span>{{ result.meta.sections }} 个章节</span>
+        <i></i><span>{{ result.meta.points }} 条知识点</span>
+        <i></i><span>{{ result.meta.terms }} 个术语</span>
+        <i></i><span>{{ result.meta.formulas }} 条公式</span>
+      </div>
+      <div class="option-badges">
+        <span>{{ option_labels.coverage[opts.coverage] }}</span>
+        <span>{{ option_labels.depth[opts.depth] }}</span>
+        <span>{{ option_labels.layout[opts.layout] }}</span>
+        <span>{{ option_labels.color[opts.color] }}</span>
+        <span>{{ option_labels.media[opts.media] }}</span>
+      </div>
+    </div>
+    <div class="doc-actions">
+      {% if demo %}
+        <a class="btn btn-dark" href="{{ url_for('demo_docx') }}">下载 Word</a>
+        <a class="btn btn-ghost" href="{{ url_for('demo_md') }}">Markdown</a>
+      {% else %}
+        <a class="btn btn-dark" href="{{ url_for('download_docx', doc_id=doc.id) }}">下载 Word</a>
+        <a class="btn btn-ghost" href="{{ url_for('download_md', doc_id=doc.id) }}">Markdown</a>
+        <a class="btn btn-ghost" href="{{ url_for('prompt_builder', doc_id=doc.id) }}">AI 提示词</a>
+      {% endif %}
+      <button class="btn btn-ghost" type="button" onclick="window.print()">打印</button>
+    </div>
+  </section>
+
+  {% if doc and not demo and result %}
+    <div class="prompt-callout">
+      <div>
+        <b>对自动整理不满意？</b>
+        <span>生成一段可直接粘贴的提示词，把课件交给 ChatGPT、Claude、DeepSeek 等大模型，按你的要求重写。</span>
+      </div>
+      <a class="btn btn-ghost" href="{{ url_for('prompt_builder', doc_id=doc.id) }}">
+        {% if doc.prompt_text %}查看 / 重新生成提示词{% else %}生成 AI 提示词{% endif %} →
+      </a>
+    </div>
+  {% endif %}
+
+  {% if doc and not demo and doc.user_id == current_user().id %}
+    {% if post and post.is_public %}
+      <div class="published-bar">
+        <div>
+          <b>已发布到公共社区</b>
+          <span>其他同学可以阅读、评论{% if post.allow_download %}，并下载原课件{% endif %}。</span>
+        </div>
+        <div class="published-actions">
+          <a class="btn btn-sm btn-dark" href="{{ url_for('community_post', post_id=post.id) }}">查看社区帖</a>
+          <form action="{{ url_for('unpublish_doc', doc_id=doc.id) }}" method="post">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-ghost" type="submit">撤回</button>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <details class="publish-box" {% if post %}open{% endif %}>
+        <summary>发布到公共社区{% if post and not post.is_public %}（已撤回，可重新发布）{% endif %}</summary>
+        <form action="{{ url_for('publish_doc', doc_id=doc.id) }}" method="post" class="publish-form">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <div class="publish-grid">
+            <label>帖子标题<input name="title" maxlength="80" value="{{ post.title if post else result.title }}" required></label>
+            <label>标签<input name="tags" maxlength="80" placeholder="用逗号分隔，最多 5 个" value="{{ post.tags if post else '' }}"></label>
+          </div>
+          <label>一句话简介<textarea name="description" maxlength="500" rows="2" placeholder="例如：电工电子测量期末复习，覆盖示波器、二极管、一阶电路和功放。">{{ post.description if post else '' }}</textarea></label>
+          <label class="check-line"><input type="checkbox" name="allow_download" {% if post and post.allow_download %}checked{% endif %}> 允许其他用户下载原课件（默认不公开）</label>
+          <div class="publish-foot">
+            <span class="fine">发布后所有访问者可见；你的账号名会显示为作者。</span>
+            <button class="btn btn-accent" type="submit">发布到社区</button>
+          </div>
+        </form>
+      </details>
+    {% endif %}
+  {% endif %}
+
+  <div class="result-grid">
+    <aside class="toc">
+      <span class="toc-title">目录</span>
+      <nav>
+        <a href="#overview">内容概览</a>
+        {% for section in result.sections %}
+          <a href="#ch{{ loop.index }}">{{ '%02d' % loop.index }} {{ section.title }}</a>
+        {% endfor %}
+        {% if result.terms %}<a href="#terms">关键术语</a>{% endif %}
+        {% if result.formulas %}<a href="#formulas">公式速查</a>{% endif %}
+        {% if result.tips %}<a href="#tips">考前提醒</a>{% endif %}
+      </nav>
+      <div class="toc-foot">
+        由「温故 ReviewGen」自动整理<br>建议对照原课件核对
+      </div>
+    </aside>
+
+    <article class="paper">
+      <section id="overview" class="overview-card">
+        <span class="eyebrow">内容概览</span>
+        <p>{{ result.overview }}</p>
+        {% if result.media_note %}<p class="media-note">{{ result.media_note }}</p>{% endif %}
+      </section>
+
+      {% for section in result.sections %}
+        <section class="chapter" id="ch{{ loop.index }}">
+          <div class="chapter-head">
+            <span class="chapter-no">{{ '%02d' % loop.index }}</span>
+            <h2>{{ section.title }}</h2>
+          </div>
+          {% for slide in section.slides %}
+            <div class="slide-block">
+              {% if slide.title and slide.title|replace(' ', '') != section.title|replace(' ', '') %}<h3>{{ slide.title }}</h3>{% endif %}
+              <ul>
+                {% for point in slide.points %}
+                  <li>{{ point }}</li>
+                {% endfor %}
+              </ul>
+              {% if opts.media == 'rich' and slide.images %}
+                <div class="slide-media">
+                  {% for img in slide.images %}
+                    <figure>
+                      <img loading="lazy" src="{{ url_for('media_file', key=result.meta.media_key, filename=img.file) }}" alt="">
+                    </figure>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+          {% if section.insights %}
+            <div class="deep-notes">
+              <b>考点延伸</b>
+              <ul>
+                {% for note in section.insights %}<li>{{ note }}</li>{% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+        </section>
+      {% endfor %}
+
+      {% if result.terms %}
+        <section class="chapter" id="terms">
+          <div class="chapter-head">
+            <span class="chapter-no">术</span>
+            <h2>关键术语</h2>
+          </div>
+          <div class="term-table">
+            {% for term, definition in result.terms %}
+              <div class="term-row">
+                <div class="term-name">{{ term }}</div>
+                <div class="term-def">{{ definition }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if result.formulas %}
+        <section class="chapter" id="formulas">
+          <div class="chapter-head">
+            <span class="chapter-no">式</span>
+            <h2>公式速查</h2>
+          </div>
+          <div class="formula-grid">
+            {% for expr, _ in result.formulas %}
+              <div class="formula-item">{{ expr }}</div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if result.tips %}
+        <section class="chapter" id="tips">
+          <div class="chapter-head">
+            <span class="chapter-no">!</span>
+            <h2>考前提醒</h2>
+          </div>
+          <ul class="tip-list">
+            {% for tip in result.tips %}<li>{{ tip }}</li>{% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      <p class="source-note">资料由上传课件自动整理，公式、图表与实验步骤请以原课件为准。{% if not demo %}可随时回到“我的资料库”重新下载。{% endif %}</p>
+    </article>
+  </div>
+{% else %}
+  <section class="error-card">
+    <span class="eyebrow">暂无内容</span>
+    <h1>这份资料还没有生成内容</h1>
+    <a class="btn btn-accent" href="{{ url_for('dashboard') }}">返回资料库</a>
+  </section>
+{% endif %}
+{% endblock %}

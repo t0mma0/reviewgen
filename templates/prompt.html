@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block bodyclass %}prompt-page{% endblock %}
+{% block title %}生成 AI 提示词 · {{ result.title }}{% endblock %}
+{% block content %}
+<section class="prompt-head">
+  <a class="back-link" href="{{ url_for('document', doc_id=doc.id) }}">← 返回复习资料</a>
+  <span class="eyebrow">不满意？换个大模型重写</span>
+  <h1>把你的需求，写成一段<br><em>可以直接粘贴的提示词。</em></h1>
+  <p>选好下面的要求，网站会生成一段提示词。复制它，打开 ChatGPT / Claude / DeepSeek 等，上传同一份 PPT，粘贴发送即可。</p>
+</section>
+
+<div class="prompt-steps">
+  <div><span>1</span><b>选需求</b><small>告诉我们要什么样的复习资料</small></div>
+  <div><span>2</span><b>复制提示词</b><small>一键复制或下载 .txt</small></div>
+  <div><span>3</span><b>上传 PPT 给大模型</b><small>在模型网站上传课件并粘贴</small></div>
+</div>
+
+<div class="prompt-layout">
+  <section class="prompt-form-card">
+    <div class="card-head">
+      <div>
+        <h2>你想要怎样的复习资料？</h2>
+        <p>这些选项会写进提示词，影响大模型的输出。</p>
+      </div>
+    </div>
+    <form method="post" class="prompt-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {% for group in groups %}
+        <fieldset class="prompt-group">
+          <legend>{{ '%02d' % loop.index }} {{ group.title }}</legend>
+          <div class="prompt-options">
+            {% for key, item in group.options.items() %}
+              <label class="choice compact-choice">
+                <input type="radio" name="{{ group.key }}" value="{{ key }}" {% if options[group.key] == key %}checked{% endif %}>
+                <span><b>{{ item.label }}</b><small>{{ item.desc }}</small></span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      {% endfor %}
+
+      <fieldset class="prompt-group">
+        <legend>07 目标模型</legend>
+        <select name="model" class="model-select">
+          {% for m in models %}
+            <option value="{{ m.id }}" {% if options.model == m.id %}selected{% endif %}>{{ m.name }}</option>
+          {% endfor %}
+        </select>
+        <p class="fine">只用于推荐链接，提示词本身通用。</p>
+      </fieldset>
+
+      <fieldset class="prompt-group">
+        <legend>08 特殊要求（可选）</legend>
+        <textarea name="extra" maxlength="500" rows="3" placeholder="例如：重点展开第 3 章；保留所有公式；补充 5 道计算题；不要英文缩写…">{{ options.extra }}</textarea>
+      </fieldset>
+
+      <button class="btn btn-accent btn-block" type="submit">{% if prompt %}重新生成提示词{% else %}生成提示词{% endif %}</button>
+    </form>
+  </section>
+
+  <section class="prompt-preview-card">
+    <div class="preview-head">
+      <div>
+        <span class="eyebrow">提示词预览</span>
+        <h2>{% if prompt %}复制后直接使用{% else %}生成后会显示在这里{% endif %}</h2>
+      </div>
+      {% if prompt %}
+        <div class="preview-actions">
+          <button class="btn btn-sm btn-dark" type="button" data-copy-target="prompt-text">复制</button>
+          <a class="btn btn-sm btn-ghost" href="{{ url_for('prompt_txt', doc_id=doc.id) }}">下载 .txt</a>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if prompt %}
+      <textarea id="prompt-text" class="prompt-text" readonly>{{ prompt }}</textarea>
+      <p class="fine">提示词已保存到这份资料，下次打开可直接复制。大模型读取文件失败时，先确认平台支持该格式。</p>
+    {% else %}
+      <div class="prompt-placeholder">
+        <span>✎</span>
+        <h3>先选左边的需求</h3>
+        <p>点击“生成提示词”，这里会出现一段可直接复制给大模型的中文提示词。</p>
+      </div>
+    {% endif %}
+
+    <div class="prompt-note">
+      <b>提示词会包含</b>
+      <span>课程名、页数、你的使用场景、内容范围、详细程度、拓展程度、输出结构、篇幅和特殊要求。</span>
+    </div>
+  </section>
+</div>
+
+<section class="model-section">
+  <div class="section-head row-head">
+    <div>
+      <span class="eyebrow">去这些模型里用</span>
+      <h2>上传 PPT，粘贴提示词</h2>
+    </div>
+    <p class="muted">各平台对文件格式/大小限制不同，以实际页面为准。</p>
+  </div>
+  <div class="model-grid">
+    {% for m in models %}
+      <a class="model-card {% if options.model == m.id %}preferred{% endif %}" href="{{ m.url }}" target="_blank" rel="noopener noreferrer" data-model="{{ m.id }}">
+        <span class="model-mark">{{ m.name[:1] }}</span>
+        <div class="model-info"><b>{{ m.name }}</b><small>{{ m.note }}</small></div>
+        <span class="model-go">打开 ↗</span>
+      </a>
+    {% endfor %}
+  </div>
+  <p class="model-hint">推荐流程：打开模型 → 上传同一份 PPT/PDF → 粘贴上方提示词 → 发送。若模型不支持 PPT，可先导出为 PDF。</p>
+</section>
+{% endblock %}

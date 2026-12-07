@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}注册 · 温故 ReviewGen{% endblock %}
+{% block mainclass %}page auth-page{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-copy">
+    <span class="eyebrow">第一次使用</span>
+    <h1>每个人，都该有<br><em>一份自己的复习底稿。</em></h1>
+    <p>注册后上传课件，系统会自动整理章节、知识点、术语和公式，并保存到你的资料库。</p>
+    <ul class="check-list">
+      <li>上传 .pptx / .pdf</li>
+      <li>自动生成分章知识点</li>
+      <li>随时回来继续看、继续导出</li>
+    </ul>
+  </div>
+  <div class="auth-card">
+    <h2>创建账号</h2>
+    <p class="auth-sub">已经有账号？<a href="{{ url_for('login') }}">直接登录</a></p>
+    <form method="post" class="stack-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label>用户名<input name="username" autocomplete="username" required minlength="3" maxlength="24" placeholder="3~24 位，字母/数字/中文"></label>
+      <label>密码<input name="password" type="password" autocomplete="new-password" required minlength="6" placeholder="至少 6 位"></label>
+      <label>确认密码<input name="confirm" type="password" autocomplete="new-password" required minlength="6" placeholder="再输入一次"></label>
+      <button class="btn btn-accent btn-block" type="submit">注册并开始</button>
+    </form>
+    <p class="fine">建议使用课程名或自己的常用用户名，方便下次找到资料。</p>
+  </div>
+</section>
+{% endblock %}

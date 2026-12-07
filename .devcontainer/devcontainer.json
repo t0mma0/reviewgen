@@ -1,0 +1,20 @@
+{
+  "name": "ReviewGen",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": {
+      "label": "ReviewGen",
+      "onAutoForward": "openPreview",
+      "visibility": "public"
+    }
+  },
+  "postCreateCommand": "pip install -r requirements.txt",
+  "postStartCommand": "nohup python app.py > /tmp/reviewgen.log 2>&1 &",
+  "containerEnv": {
+    "DATA_DIR": "/workspaces/reviewgen/data",
+    "HOST": "0.0.0.0",
+    "PORT": "8765",
+    "COOKIE_SECURE": "0"
+  }
+}
